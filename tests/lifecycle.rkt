@@ -4,6 +4,8 @@
 (define calls 0)
 (define requests
   (list
+   (hasheq 'jsonrpc "2.0" 'id 90 'method "initialize")
+   (hasheq 'jsonrpc "2.0" 'id 91 'method "initialize" 'params (hasheq 'protocolVersion "2024-11-05" 'capabilities (hasheq) 'clientInfo (hasheq 'name "test")))
    (hasheq 'jsonrpc "2.0" 'id 1 'method "tools/list")
    (hasheq 'jsonrpc "2.0" 'method "notifications/initialized")
    (hasheq 'jsonrpc "2.0" 'id 2 'method "tools/call" 'params (hasheq 'name "echo"))
@@ -26,6 +28,8 @@
   (check-equal? (hash-ref r 'id) id)
   r)
 (define (code id) (hash-ref (hash-ref (next id) 'error) 'code))
+(check-equal? (code 90) -32602)
+(check-equal? (code 91) -32602)
 (check-equal? (code 1) -32000)
 (check-equal? (code 2) -32000)
 (check-equal? (hash-ref (hash-ref (next 3) 'result) 'protocolVersion) "2024-11-05")
