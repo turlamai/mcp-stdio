@@ -1,3 +1,9 @@
-# Initial API
+# API
 
-Require mcp-stdio. Construct a tool with a name, description, JSON Schema object and a procedure accepting a JSON object. The procedure returns an MCP result object; text-result creates a text response. serve accepts explicit input/output/log ports and runs synchronously until EOF. Only MCP 2024-11-05 is advertised. Tool authorization and argument schema validation remain caller responsibilities. This initial slice does not implement cancellation, strict lifecycle enforcement or bounded input; qualify those before release. Consumer compatibility tests remain pending.
+Require mcp-stdio. A tool contains a name, description, JSON Schema object and a handler accepting a JSON object. The handler returns an MCP result object; text-result constructs a text response with optional #:error?.
+
+serve takes #:name, #:version, #:tools, optional #:in, #:out, #:log ports and #:max-frame-bytes (positive integer, default 1048576). It runs synchronously to EOF. Oversized input frames are discarded through LF and rejected; subsequent frames can be processed. CRLF is accepted.
+
+The per-session lifecycle is new -> initializing -> ready. initialize advertises 2024-11-05; notifications/initialized transitions to ready. Duplicate initialization and premature tool discovery/calls are rejected. Ping remains available. Valid notifications are silent and do not invoke tools.
+
+Tool handlers run with current output and error ports redirected to the log port. Applications must validate arguments, authorize operations, enforce user approval and own audit policy. Cancellation, concurrent dispatch and strict initialization parameter validation are not yet implemented. Initial CI passed; newer tests and real consumer compatibility remain pending.
