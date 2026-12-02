@@ -4,9 +4,24 @@
 (struct tool (name description schema handler) #:transparent)
 (define (text-result text #:error? [error? #f])
   (hasheq 'content (list (hasheq 'type "text" 'text text)) 'isError error?))
+;; Retain at most limit bytes, draining oversized frames through LF.
+(define (bounded-line in limit)
+  (define buf (open-output-bytes))
+  (let loop ([n 0] [oversized? #f])
+    (define b (read-byte in))
+    (cond
+      [(or (eof-object? b) (= b 10))
+       (cond [oversized? 'oversized]
+             [(and (eof-object? b) (zero? n)) eof]
+             [else (get-output-bytes buf)])]
+      [(>= n limit) (loop n #t)]
+      [else (write-byte b buf) (loop (add1 n) #f)])))
 (define (serve #:name name #:version version #:tools tools
                #:in [in (current-input-port)] #:out [out (current-output-port)]
-               #:log [log (current-error-port)])
+               #:log [log (current-error-port)]
+               #:max-frame-bytes [limit (* 1024 1024)])
+  (unless (exact-positive-integer? limit)
+    (raise-argument-error 'serve "exact-positive-integer?" limit))
   (define registry (make-hash))
   (for ([t (in-list tools)])
     (when (hash-has-key? registry (tool-name t))
@@ -60,14 +75,15 @@
                 (reply result)])]
             [else (fail id -32601 "Method not found")])])]))
   (let loop ()
-    (define line (read-bytes-line in 'any))
+    (define line (bounded-line in limit))
     (unless (eof-object? line)
-      (unless (regexp-match? #px#"^\\s*$" line)
+      (cond [(eq? line 'oversized) (fail 'null -32600 "Frame too large")]
+            [(not (regexp-match? #px#"^\\s*$" line))
         (define parsed
           (with-handlers ([exn:fail? (lambda (_) #f)])
             (define p (open-input-bytes line))
             (define v (read-json p))
             (if (regexp-match? #px#"^\\s*$" (port->bytes p))
                 (cons #t v) #f)))
-        (if parsed (handle (cdr parsed)) (fail 'null -32700 "Parse error")))
+        (if parsed (handle (cdr parsed)) (fail 'null -32700 "Parse error"))])
       (loop))))
