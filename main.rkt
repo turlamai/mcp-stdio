@@ -33,6 +33,13 @@
     (newline out) (flush-output out))
   (define (fail id code message)
     (send id 'error (hasheq 'code code 'message message)))
+  (define (valid-initialize? params)
+    (define client (hash-ref params 'clientInfo #f))
+    (and (string? (hash-ref params 'protocolVersion #f))
+         (hash? (hash-ref params 'capabilities #f))
+         (hash? client)
+         (string? (hash-ref client 'name #f))
+         (string? (hash-ref client 'version #f))))
   (define (handle req)
     (cond
       [(not (and (hash? req) (equal? (hash-ref req 'jsonrpc #f) "2.0")
@@ -54,6 +61,9 @@
          [(and (equal? (hash-ref req 'method) "initialize")
                (not (eq? phase 'new)))
           (fail id -32600 "Already initialized")]
+         [(and (equal? (hash-ref req 'method) "initialize")
+               (not (valid-initialize? params)))
+          (fail id -32602 "Invalid initialization parameters")]
          [(and (member (hash-ref req 'method) '("tools/list" "tools/call"))
                (not (eq? phase 'ready)))
           (fail id -32000 "Server not initialized")]
