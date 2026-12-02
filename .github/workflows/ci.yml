@@ -3,6 +3,7 @@ on: [push, pull_request]
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -11,6 +12,6 @@ jobs:
       - uses: Bogdanp/setup-racket@v1.14
         with:
           version: '9.0'
-      - run: raco pkg install --auto --name mcp-stdio --link .
+      - run: raco pkg install --auto --name mcp-stdio --link "${{ github.workspace }}"
       - run: raco test -p mcp-stdio
       - run: raco setup --check-pkg-deps --pkgs mcp-stdio
