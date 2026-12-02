@@ -22,6 +22,7 @@
                #:max-frame-bytes [limit (* 1024 1024)])
   (unless (exact-positive-integer? limit)
     (raise-argument-error 'serve "exact-positive-integer?" limit))
+  (define phase 'new)
   (define registry (make-hash))
   (for ([t (in-list tools)])
     (when (hash-has-key? registry (tool-name t))
@@ -37,7 +38,11 @@
       [(not (and (hash? req) (equal? (hash-ref req 'jsonrpc #f) "2.0")
                  (string? (hash-ref req 'method #f))))
        (fail 'null -32600 "Invalid Request")]
-      [(not (hash-has-key? req 'id)) (void)]
+      [(not (hash-has-key? req 'id))
+       (when (and (eq? phase 'initializing)
+                  (equal? (hash-ref req 'method) "notifications/initialized")
+                  (hash? (hash-ref req 'params (hasheq))))
+         (set! phase 'ready))]
       [else
        (define id (hash-ref req 'id))
        (define params (hash-ref req 'params (hasheq)))
@@ -46,9 +51,16 @@
          [(not (or (string? id) (exact-integer? id) (eq? id 'null)))
           (fail 'null -32600 "Invalid Request")]
          [(not (hash? params)) (fail id -32602 "Invalid params")]
+         [(and (equal? (hash-ref req 'method) "initialize")
+               (not (eq? phase 'new)))
+          (fail id -32600 "Already initialized")]
+         [(and (member (hash-ref req 'method) '("tools/list" "tools/call"))
+               (not (eq? phase 'ready)))
+          (fail id -32000 "Server not initialized")]
          [else
           (case (string->symbol (hash-ref req 'method))
             [(initialize)
+             (set! phase 'initializing)
              (reply (hasheq 'protocolVersion "2024-11-05"
                             'capabilities (hasheq 'tools (hasheq))
                             'serverInfo (hasheq 'name name 'version version)))]
