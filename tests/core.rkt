@@ -3,7 +3,10 @@
 (define out (open-output-string))
 (define log (open-output-string))
 (define requests
-  (list (hasheq 'jsonrpc "2.0" 'id 0 'method "initialize")
+  (list (hasheq 'jsonrpc "2.0" 'id 0 'method "initialize"
+                'params (hasheq 'protocolVersion "2024-11-05"
+                                'capabilities (hasheq)
+                                'clientInfo (hasheq 'name "fixture" 'version "1")))
         (hasheq 'jsonrpc "2.0" 'method "notifications/initialized")
         (hasheq 'jsonrpc "2.0" 'id 1 'method "tools/list")
         (hasheq 'jsonrpc "2.0" 'id 2 'method "tools/call"
