@@ -19,9 +19,12 @@
 (define (serve #:name name #:version version #:tools tools
                #:in [in (current-input-port)] #:out [out (current-output-port)]
                #:log [log (current-error-port)]
-               #:max-frame-bytes [limit (* 1024 1024)])
+               #:max-frame-bytes [limit (* 1024 1024)]
+               #:on-tool-attempt [on-attempt (lambda (name args) (void))])
   (unless (exact-positive-integer? limit)
     (raise-argument-error 'serve "exact-positive-integer?" limit))
+  (unless (and (procedure? on-attempt) (procedure-arity-includes? on-attempt 2))
+    (raise-argument-error 'serve "procedure accepting two arguments" on-attempt))
   (define phase 'new)
   (define registry (make-hash))
   (for ([t (in-list tools)])
@@ -82,9 +85,18 @@
                                       'description (tool-description t)
                                       'inputSchema (tool-schema t)))))]
             [(tools/call)
-             (define t (hash-ref registry (hash-ref params 'name #f) #f))
+             (define requested-name (hash-ref params 'name #f))
+             (define t (hash-ref registry requested-name #f))
              (define args (hash-ref params 'arguments (hasheq)))
+             ;; Observe rejected names as well as registered tools. A failed
+             ;; audit callback prevents dispatch and never leaks its exception.
+             (define observed?
+               (with-handlers ([exn:fail? (lambda (_) #f)])
+                 (parameterize ([current-output-port log] [current-error-port log])
+                   (on-attempt requested-name args)
+                   #t)))
              (cond
+               [(not observed?) (fail id -32603 "Tool attempt observer failed")]
                [(not (and t (hash? args))) (fail id -32602 "Invalid tool or arguments")]
                [else
                 (define result
