@@ -12,6 +12,12 @@ Migration must explicitly test these behavior changes against existing clients r
 
 The synthetic fixture in tests/consumer-contract.rkt covers initialization, discovery and the JSON-in-text result envelope for flashpilot_validate. It does not exercise the diagnostic engine or real ECU transport. Product adoption and CI are still pending.
 
+## Autarx
+
+Source reviewed: racket/autarx/mcp.rkt in turlamai/autarx.
+
+Twelve tools are exposed, including patch_plan (read-only) and patch_apply (writes with backups). Preserve semantic JSON payload strings, argument defaults, review/backup behavior and best-effort audit logging. The existing server audits even unknown tool attempts; the shared server rejects unknown tools before handler dispatch. Migration must explicitly preserve this audit coverage. The legacy "bye" sentinel, null-id handling, empty object/array encoding, exception text and initialization behavior differ from the shared implementation. Compare parsed envelopes and payloads rather than key ordering, and test legacy CLI shutdown separately. Never run patch_apply against a real workspace during qualification.
+
 ## Release gate
 
 Require clean package installation, three-platform tests and documentation build. For each consumer, compare discovery schema and read-only synthetic results, check errors and notification behavior, and retain a rollback path. No product migration is claimed by this document.
