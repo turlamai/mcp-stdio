@@ -1,30 +1,45 @@
 # mcp-stdio
 
-**English** · [中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md)
 
-A planned small Racket library for serving Model Context Protocol tools over
-standard input and output. This repository records the scope. A runnable
-package is pending.
+A small Racket library for serving Model Context Protocol tools over standard input and output. Supports MCP 2024-11-05 with newline-delimited JSON-RPC.
 
-## Scope
+## Status
 
-The first implementation will cover JSON-RPC message framing, protocol discovery
-or initialization for explicitly supported versions, tool registration and
-dispatch, and consistent responses, errors and notifications. Logs belong on
-standard error. Each application owns its tools, user approval, authorization
-and audit policy.
+Development preview. Initial three-platform CI passed; the newer framing and lifecycle changes and consumer compatibility checks remain pending. Not yet published to the package catalog.
 
-The initial consumers are [Autarx], [Flashpilot] and [TermPilot]. Each has a
-local stdio server declaring MCP version `2024-11-05`. Their installed behavior
-and host compatibility will guide version support and migration.
+## Install from source
 
-Clients, HTTP transport, hosted authentication, workflow persistence, resources
-and prompts are outside the initial scope.
+Clone the repository and run from its root:
 
-## License
+```sh
+raco pkg install --auto --name mcp-stdio --link "$PWD"
+raco test -p mcp-stdio
+```
 
-[MIT](LICENSE)
+On Windows PowerShell use the absolute repository path, for example `"$($PWD.Path)"`.
 
-[Autarx]: https://github.com/turlamai/autarx/blob/main/racket/autarx/mcp.rkt
-[Flashpilot]: https://github.com/turlamai/flashpilot/blob/main/app/mcp.rkt
-[TermPilot]: https://github.com/turlamai/termpilot/blob/main/backend/mcp.rkt
+## Example
+
+```racket
+#lang racket/base
+(require mcp-stdio)
+(serve #:name "example" #:version "0.1"
+       #:tools (list (tool "echo" "Echo a message"
+                           (hasheq 'type "object"
+                                   'properties (hasheq 'message (hasheq 'type "string"))
+                                   'required '("message"))
+                           (lambda (args)
+                             (define msg (hash-ref args 'message #f))
+                             (if (string? msg)
+                                 (text-result msg)
+                                 (text-result "Invalid message" #:error? #t))))))
+```
+
+The server waits for initialize and notifications/initialized before tool calls. Ping is allowed before initialization. Input frames are capped at 1 MiB by default; configure #:max-frame-bytes as needed. Tool output and diagnostics are separated from protocol stdout. Application authorization, approval, audit and input schema enforcement remain with the caller.
+
+Clients, HTTP transport, cancellation, resources and prompts are outside this initial scope.
+
+[API notes](docs/api.md) · [Implementation tracker](https://github.com/turlamai/mcp-stdio/issues/1)
+
+MIT — see LICENSE.

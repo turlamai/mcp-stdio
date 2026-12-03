@@ -1,26 +1,45 @@
 # mcp-stdio
 
-[English](README.md) · **中文**
+[English](README.md) · **简体中文**
 
-计划中的小型 Racket 库，通过标准输入和输出提供 Model Context Protocol 工具。
-此仓库先记录实现范围，可运行的包待开发。
+通过标准输入输出提供 Model Context Protocol 工具服务的轻量 Racket 库。支持 MCP 2024-11-05，采用换行分隔的 JSON-RPC 消息。
 
-## 范围
+## 状态
 
-首版涵盖 JSON-RPC 消息分帧、明确支持版本的协议发现或初始化、工具注册与分派，
-以及一致的响应、错误和通知语义。日志写入标准错误。各应用负责各自的工具、
-用户确认、授权和审计策略。
+开发预览版。初版三平台 CI 已通过，新增消息边界和生命周期功能以及下游兼容性仍待验收。尚未发布至软件包目录。
 
-首批使用方是 [Autarx]、[Flashpilot] 和 [TermPilot]。三个项目目前各自维护一个
-声明 MCP `2024-11-05` 版本的本地 stdio 服务。版本支持与迁移方案以现有安装版本
-的行为和宿主兼容性为依据。
+## 从源码安装
 
-客户端、HTTP 传输、远程身份认证、工作流持久化、资源和提示词暂不纳入首版。
+克隆仓库并在根目录执行：
 
-## 许可证
+```sh
+raco pkg install --auto --name mcp-stdio --link "$PWD"
+raco test -p mcp-stdio
+```
 
-[MIT](LICENSE)
+Windows PowerShell 下使用仓库绝对路径，例如 `"$($PWD.Path)"`。
 
-[Autarx]: https://github.com/turlamai/autarx/blob/main/racket/autarx/mcp.rkt
-[Flashpilot]: https://github.com/turlamai/flashpilot/blob/main/app/mcp.rkt
-[TermPilot]: https://github.com/turlamai/termpilot/blob/main/backend/mcp.rkt
+## 示例
+
+```racket
+#lang racket/base
+(require mcp-stdio)
+(serve #:name "example" #:version "0.1"
+       #:tools (list (tool "echo" "Echo a message"
+                           (hasheq 'type "object"
+                                   'properties (hasheq 'message (hasheq 'type "string"))
+                                   'required '("message"))
+                           (lambda (args)
+                             (define msg (hash-ref args 'message #f))
+                             (if (string? msg)
+                                 (text-result msg)
+                                 (text-result "Invalid message" #:error? #t))))))
+```
+
+服务端在 initialize 和 notifications/initialized 完成后允许工具调用。初始化前允许 Ping。默认输入消息上限为 1 MiB，可通过 #:max-frame-bytes 配置。工具输出与诊断日志和协议 stdout 隔离。应用权限、用户审批、审计和参数 Schema 校验由调用方负责。
+
+客户端、HTTP 传输、取消操作、资源和提示词不属于当前实现范围。
+
+[API 说明](docs/api.md) · [实施任务](https://github.com/turlamai/mcp-stdio/issues/1)
+
+MIT，详见 LICENSE。

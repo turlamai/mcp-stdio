@@ -1,0 +1,15 @@
+#lang racket/base
+(require rackunit json "../main.rkt")
+(define out (open-output-string))
+(define ping "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"ping\"}")
+(serve #:name "fixture" #:version "1" #:tools '()
+       #:max-frame-bytes 128
+       #:in (open-input-string (string-append (make-string 4096 #\x) "\n" ping "\r\n" ping))
+       #:out out)
+(define replies (open-input-string (get-output-string out)))
+(check-equal? (hash-ref (hash-ref (read-json replies) 'error) 'code) -32600)
+(check-equal? (hash-ref (read-json replies) 'id) 0)
+(check-equal? (hash-ref (read-json replies) 'id) 0)
+(check-true (eof-object? (read-json replies)))
+(check-exn exn:fail:contract? (lambda ()
+  (serve #:name "x" #:version "1" #:tools '() #:max-frame-bytes 0)))
