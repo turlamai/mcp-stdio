@@ -39,3 +39,6 @@ Handler output is redirected to the log port. Applications remain
 responsible for validating tool arguments, authorization, approval and
 audit policy. This library does not implement concurrent dispatch,
 cancellation, HTTP transport, resources or prompts.
+
+@section{Tool attempt observer}
+The optional @racket[#:on-tool-attempt] procedure accepts the requested tool name and raw arguments. It runs before dispatch or rejection of an unknown tool or invalid arguments, after initialization and envelope validation. Its return value is ignored. An exception blocks dispatch and returns JSON-RPC error -32603 without exposing the exception. Output is redirected to the log port. The default callback does nothing. Notifications, malformed envelopes and pre-initialization calls are not observed. Applications are responsible for audit durability and redaction of sensitive arguments.
