@@ -6,11 +6,13 @@
 
 ## 状态
 
-开发预览版。初版三平台 CI 已通过，新增消息边界和生命周期功能以及下游兼容性仍待验收。尚未发布至软件包目录。
+开发预览版，已发布至 [Racket 软件包目录](https://pkgs.racket-lang.org/)。初版三平台 CI 已通过，新增消息边界和生命周期功能以及下游兼容性仍待验收。
 
-## 从源码安装
+## 安装
 
-克隆仓库并在根目录执行：
+从包目录安装：`raco pkg install mcp-stdio`。
+
+从源码安装，克隆仓库并在根目录执行：
 
 ```sh
 raco pkg install --auto --name mcp-stdio --link "$PWD"

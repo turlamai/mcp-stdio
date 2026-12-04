@@ -6,11 +6,16 @@ A small Racket library for serving Model Context Protocol tools over standard in
 
 ## Status
 
-Development preview. Initial three-platform CI passed; the newer framing and lifecycle changes and consumer compatibility checks remain pending. Not yet published to the package catalog.
+Development preview, published in the [Racket package
+catalog](https://pkgs.racket-lang.org/). Initial three-platform CI passed; the
+newer framing and lifecycle changes and consumer compatibility checks remain
+pending.
 
-## Install from source
+## Install
 
-Clone the repository and run from its root:
+From the catalog: `raco pkg install mcp-stdio`.
+
+From source, clone the repository and run from its root:
 
 ```sh
 raco pkg install --auto --name mcp-stdio --link "$PWD"
